@@ -126,7 +126,7 @@
   width: 100%;
   height: 44px;
   padding: 0 14px;
-  border: 1px solid var(--border-input);
+  border: 1px solid rgb(179, 165, 255);
   border-radius: var(--radius-sm);
   background-color: var(--bg-surface);
   color: var(--text-body);
@@ -142,6 +142,7 @@
 .input-group input:hover,
 .input-group select:hover {
   border-color: var(--border-input-hover);
+  background-color: rgb(243, 241, 241);
 }
 
 .input-group select {
@@ -188,7 +189,7 @@
   padding: 20px 22px;
   min-height: 132px;
   background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid rgb(179, 165, 255);
   border-radius: var(--radius-md);
   transition:
     transform 0.16s ease,

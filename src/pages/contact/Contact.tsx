@@ -1,4 +1,4 @@
-import pfp from "./assets/pfp.jpeg";
+import pfp from "../../assets/pfp.jpeg";
 import "./Contact.css";
 
 function Contact() {
