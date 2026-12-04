@@ -71,7 +71,9 @@
 /* Sections */
 
 .calculator-section,
-.results-section {
+.results-section,
+.diagram-section,
+.roi-section {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
@@ -85,7 +87,8 @@
 }
 
 .calculator-section h2,
-.results-section h2 {
+.results-section h2,
+.roi-section h2 {
   margin: 0 0 6px;
   font-size: 1.3rem;
   font-weight: 700;
@@ -180,6 +183,12 @@
   gap: 16px;
 }
 
+/* ROI section: separate the input grid from the results grid */
+
+.roi-section .results-grid {
+  margin-top: 24px;
+}
+
 .result-card {
   position: relative;
   display: flex;
@@ -247,7 +256,8 @@
   }
 
   .calculator-section,
-  .results-section {
+  .results-section,
+  .roi-section {
     padding: 20px 18px;
     border-radius: var(--radius-md);
   }
@@ -274,4 +284,19 @@
   .result-card:hover {
     transform: none;
   }
+}
+
+.diagram-section {
+  margin-top: 30px;
+  padding: 24px 16px;
+  background: #ffffff;
+  border: 1px solid #e6eef2;
+  border-radius: 12px;
+}
+
+.diagram-section h2 {
+  margin-bottom: 20px;
+  color: #12334a;
+  font-size: 20px;
+  text-align: center;
 }
