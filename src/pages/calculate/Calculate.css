@@ -5,6 +5,7 @@
   --bg-surface: #ffffff;
   --bg-card: #f8fbfd;
   --bg-card-hover: #ffffff;
+  --bg-input-hover: rgb(243, 241, 241);
 
   --text-primary: #153243;
   --text-body: #263746;
@@ -16,8 +17,16 @@
   --accent-soft: rgba(14, 143, 160, 0.14);
 
   --border-subtle: #e1ebf2;
-  --border-input: #cfdbe5;
+  --border-section: rgb(173, 173, 173);
+  --border-field: rgb(179, 165, 255);
   --border-input-hover: #b2c4d3;
+  --border-card-hover: #c9d9e5;
+
+  --danger: #b3261e;
+  --warning-bg: #fff6e5;
+  --warning-border: #c77700;
+  --warning-text: #5c3b00;
+  --disabled: #b9c6d0;
 
   --radius-lg: 14px;
   --radius-md: 10px;
@@ -43,51 +52,21 @@
   line-height: 1.5;
 }
 
-/* Header */
-
-.calculator-header {
-  margin-bottom: 28px;
-  padding-bottom: 20px;
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.calculator-header h1 {
-  margin: 0 0 8px;
-  font-size: clamp(1.625rem, 2.5vw, 2.125rem);
-  font-weight: 750;
-  letter-spacing: -0.02em;
-  color: var(--text-primary);
-  line-height: 1.2;
-}
-
-.calculator-header p {
-  margin: 0;
-  max-width: 66ch;
-  color: var(--text-muted);
-  font-size: 0.975rem;
-  line-height: 1.6;
-}
-
 /* Sections */
 
 .calculator-section,
-.results-section,
 .diagram-section,
 .roi-section {
   background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-section);
   border-radius: var(--radius-lg);
   padding: 28px;
   margin-bottom: 24px;
   box-shadow: var(--shadow-card);
 }
 
-.results-section {
-  background: linear-gradient(180deg, #ffffff 0%, #f9fcfd 100%);
-}
-
 .calculator-section h2,
-.results-section h2,
+.diagram-section h2,
 .roi-section h2 {
   margin: 0 0 6px;
   font-size: 1.3rem;
@@ -129,7 +108,7 @@
   width: 100%;
   height: 44px;
   padding: 0 14px;
-  border: 1px solid rgb(179, 165, 255);
+  border: 1px solid var(--border-field);
   border-radius: var(--radius-sm);
   background-color: var(--bg-surface);
   color: var(--text-body);
@@ -145,7 +124,7 @@
 .input-group input:hover,
 .input-group select:hover {
   border-color: var(--border-input-hover);
-  background-color: rgb(243, 241, 241);
+  background-color: var(--bg-input-hover);
 }
 
 .input-group select {
@@ -167,15 +146,34 @@
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
+/* Validation */
+
+.input-group input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.input-grid + .warning-list {
+  margin-top: 20px;
+}
+
+.field-error {
+  color: var(--danger);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.warning-list {
+  margin: 0 0 20px;
+  padding: 12px 16px 12px 34px;
+  border-left: 3px solid var(--warning-border);
+  border-radius: var(--radius-sm);
+  background: var(--warning-bg);
+  color: var(--warning-text);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
 /* Results */
-
-.results-heading {
-  margin-bottom: 20px;
-}
-
-.results-heading .section-description {
-  margin-bottom: 0;
-}
 
 .results-grid {
   display: grid;
@@ -183,10 +181,18 @@
   gap: 16px;
 }
 
-/* ROI section: separate the input grid from the results grid */
+/* Results that sit under a block of inputs */
 
+.results-grid--spaced,
 .roi-section .results-grid {
   margin-top: 24px;
+}
+
+/* Small explanatory note under a section's results */
+
+.section-note {
+  margin: 20px 0 0;
+  font-size: 0.8125rem;
 }
 
 .result-card {
@@ -198,7 +204,7 @@
   padding: 20px 22px;
   min-height: 132px;
   background: var(--bg-card);
-  border: 1px solid rgb(179, 165, 255);
+  border: 1px solid var(--border-field);
   border-radius: var(--radius-md);
   transition:
     transform 0.16s ease,
@@ -210,7 +216,7 @@
 .result-card:hover {
   transform: translateY(-2px);
   background: var(--bg-card-hover);
-  border-color: #c9d9e5;
+  border-color: var(--border-card-hover);
   box-shadow: var(--shadow-hover);
 }
 
@@ -237,6 +243,46 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Quotation controls */
+
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 20px 0;
+  font-size: 0.9rem;
+  color: var(--text-label);
+  cursor: pointer;
+}
+
+.calculator-section > button {
+  height: 44px;
+  padding: 0 24px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color 0.16s ease;
+}
+
+.calculator-section > button:hover:not(:disabled) {
+  background: var(--accent-strong);
+}
+
+.calculator-section > button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.calculator-section > button:disabled {
+  background: var(--disabled);
+  cursor: not-allowed;
+}
+
 /* Responsive layout */
 
 @media (max-width: 900px) {
@@ -250,13 +296,8 @@
     padding: 24px 16px 40px;
   }
 
-  .calculator-header {
-    margin-bottom: 20px;
-    padding-bottom: 16px;
-  }
-
   .calculator-section,
-  .results-section,
+  .diagram-section,
   .roi-section {
     padding: 20px 18px;
     border-radius: var(--radius-md);
@@ -277,26 +318,12 @@
 @media (prefers-reduced-motion: reduce) {
   .input-group input,
   .input-group select,
-  .result-card {
+  .result-card,
+  .calculator-section > button {
     transition: none;
   }
 
   .result-card:hover {
     transform: none;
   }
-}
-
-.diagram-section {
-  margin-top: 30px;
-  padding: 24px 16px;
-  background: #ffffff;
-  border: 1px solid #e6eef2;
-  border-radius: 12px;
-}
-
-.diagram-section h2 {
-  margin-bottom: 20px;
-  color: #12334a;
-  font-size: 20px;
-  text-align: center;
 }
