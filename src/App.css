@@ -1,0 +1,150 @@
+
+.app-container {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background-color: #f4f8fa;
+}
+
+.app-main {
+  flex: 1;
+  width: 100%;
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 55px 24px;
+}
+
+.home-introduction {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.introduction-heading {
+  margin-bottom: 40px;
+}
+
+.introduction-heading h1 {
+  color: #153243;
+  font-size: 32px;
+  font-weight: 700;
+  margin: 0 0 14px;
+}
+
+.introduction-heading p {
+  color: #5b6e80;
+  font-size: 16px;
+  line-height: 1.7;
+  margin: 0;
+}
+
+.workflow h2 {
+  color: #153243;
+  font-size: 21px;
+  margin: 0 0 24px;
+}
+
+.workflow-list {
+  list-style: none;
+  counter-reset: workflow;
+  padding: 0;
+  margin: 0;
+}
+
+.workflow-list li {
+  counter-increment: workflow;
+  position: relative;
+  padding: 0 0 24px 48px;
+}
+
+.workflow-list li::before {
+  content: counter(workflow);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background-color: #e0f2f4;
+  color: #0b7482;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.workflow-list strong {
+  display: block;
+  color: #263746;
+  font-size: 15px;
+  margin-bottom: 5px;
+}
+
+.workflow-list p {
+  color: #5b6e80;
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.introduction-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+  margin-top: 18px;
+}
+
+.home-button {
+  padding: 12px 20px;
+  border: none;
+  border-radius: 8px;
+  background-color: #0e8fa0;
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.home-button:hover {
+  background-color: #0b7482;
+}
+
+.home-login-button {
+  padding: 10px 0;
+  border: none;
+  background: none;
+  color: #0b7482;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.home-login-button:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 600px) {
+  .app-main {
+    padding: 35px 18px;
+  }
+
+  .introduction-heading h1 {
+    font-size: 27px;
+  }
+
+  .introduction-heading p {
+    font-size: 15px;
+  }
+
+  .introduction-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .home-button,
+  .home-login-button {
+    width: 100%;
+  }
+}

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import jsPDF from "jspdf";
+import type { Company } from "../login/Login";
 import {
   ASSUMPTIONS,
   LABELS,
@@ -10,24 +11,9 @@ import {
   type QuotationData,
 } from "./solarCalc";
 
-// =====================================================
-// COMPANY DETAILS AND QUOTE TERMS - edit these
-// =====================================================
-
-const COMPANY = {
-  name: "Solar Calculator SA",
-  lines: [
-    "Tel: 000 000 0000",
-    "Email: info@yourcompany.co.za",
-    "Your business address, City",
-    "VAT No: 0000000000  |  Reg No: 0000/000000/00",
-  ],
-};
-
 const VALID_DAYS = 30;
 const DEPOSIT_PERCENT = 50;
 
-// Add or reword to suit your warranties and terms.
 const NOTES = [
   "This quotation is based on the information supplied by the client. Final quantities and component models are confirmed after a site inspection.",
   "Prices are in South African Rand (ZAR) and include VAT at 15%.",
@@ -36,10 +22,6 @@ const NOTES = [
   "Component and battery warranties are provided by the respective manufacturers and depend on correct installation and use.",
   "Work not listed above, such as roof repairs, structural work, trenching or electrical upgrades to the existing installation, is excluded unless quoted separately.",
 ];
-
-// =====================================================
-// QUOTE REFERENCE AND DATES
-// =====================================================
 
 interface QuoteMeta {
   reference: string;
@@ -54,7 +36,6 @@ const formatDate = (date: Date) =>
     year: "numeric",
   });
 
-// Replace with a sequential number from your backend when you have one.
 const createQuoteMeta = (): QuoteMeta => {
   const now = new Date();
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -70,10 +51,6 @@ const createQuoteMeta = (): QuoteMeta => {
   };
 };
 
-// =====================================================
-// PDF BUILDER
-// =====================================================
-
 type RGB = [number, number, number];
 
 const NAVY: RGB = [18, 51, 74];
@@ -87,8 +64,10 @@ function buildPdf(
   data: QuotationData,
   meta: QuoteMeta,
   includeFinancials: boolean,
-) {
+  company?: Company,
+): Blob {
   const { client, property, requirements, specs, result } = data;
+  const companyName = company?.company_name?.trim() || "Company";
 
   const pdf = new jsPDF({ unit: "mm", format: "a4" });
   const pageW = pdf.internal.pageSize.getWidth();
@@ -124,7 +103,6 @@ function buildPdf(
     y += 7;
   };
 
-  // Label in a fixed-width column so long labels can never overlap the value.
   const keyValue = (label: string, value: string) => {
     font("normal", 9);
     const lines: string[] = pdf.splitTextToSize(
@@ -146,21 +124,42 @@ function buildPdf(
   pdf.rect(0, 0, pageW, 42, "F");
 
   font("bold", 20, [255, 255, 255]);
-  pdf.text(COMPANY.name.toUpperCase(), margin, 18);
+  pdf.text(companyName.toUpperCase(), margin, 18);
 
   font("normal", 10, [220, 240, 245]);
   pdf.text("Solar System Quotation", margin, 26);
 
   font("normal", 8, [220, 240, 245]);
-  pdf.text(`Quote no: ${meta.reference}`, right, 15, { align: "right" });
-  pdf.text(`Issued: ${meta.issued}`, right, 21, { align: "right" });
-  pdf.text(`Valid until: ${meta.validUntil}`, right, 27, { align: "right" });
+  pdf.text(`Quote no: ${meta.reference}`, right, 15, {
+    align: "right",
+  });
+  pdf.text(`Issued: ${meta.issued}`, right, 21, {
+    align: "right",
+  });
+  pdf.text(`Valid until: ${meta.validUntil}`, right, 27, {
+    align: "right",
+  });
 
-  COMPANY.lines.slice(0, 2).forEach((line, index) => {
+  const headerLines = [
+    company?.phone ? `Tel: ${company.phone}` : "",
+    company?.email ? `Email: ${company.email}` : "",
+  ].filter(Boolean);
+
+  headerLines.forEach((line, index) => {
     pdf.text(line, margin, 34 + index * 4.5);
   });
 
   y = 54;
+
+  // ---------- Supplier details ----------
+  heading("Prepared by");
+  keyValue("Company:", companyName);
+  keyValue("Contact person:", company?.contact_name || "");
+  keyValue("Email:", company?.email || "");
+  keyValue("Phone:", company?.phone || "");
+  keyValue("Address:", company?.address || "");
+  keyValue("Registration no:", company?.registration_number || "");
+  y += 3;
 
   // ---------- Client and property ----------
   heading("Prepared for");
@@ -237,8 +236,12 @@ function buildPdf(
     font("normal", 9);
     pdf.text(descLines, margin + 2, y);
     pdf.text(String(item.qty), qtyX, y, { align: "right" });
-    pdf.text(zarPdf(item.unitPrice), unitX, y, { align: "right" });
-    pdf.text(zarPdf(item.total), right - 2, y, { align: "right" });
+    pdf.text(zarPdf(item.unitPrice), unitX, y, {
+      align: "right",
+    });
+    pdf.text(zarPdf(item.total), right - 2, y, {
+      align: "right",
+    });
 
     if (detailLines.length) {
       font("normal", 7.5, MUTED);
@@ -250,7 +253,7 @@ function buildPdf(
     pdf.line(margin, y - 2.5, right, y - 2.5);
   });
 
-  // Totals
+  // ---------- Totals ----------
   ensureSpace(36);
   y += 3;
   const totalsLabelX = right - 72;
@@ -269,7 +272,9 @@ function buildPdf(
   pdf.rect(totalsLabelX - 3, y - 4.5, right - totalsLabelX + 3, 9, "F");
   font("bold", 10.5, [255, 255, 255]);
   pdf.text("TOTAL (incl. VAT)", totalsLabelX, y + 1.5);
-  pdf.text(zarPdf(result.total), right - 2, y + 1.5, { align: "right" });
+  pdf.text(zarPdf(result.total), right - 2, y + 1.5, {
+    align: "right",
+  });
   y += 16;
 
   // ---------- Payment terms ----------
@@ -286,7 +291,7 @@ function buildPdf(
   keyValue("Validity:", `This quotation is valid until ${meta.validUntil}.`);
   y += 3;
 
-  // ---------- Savings estimate (optional) ----------
+  // ---------- Savings estimate ----------
   if (includeFinancials) {
     heading("Estimated savings");
     keyValue("Electricity tariff:", `${zarPdf(data.tariff)} per kWh`);
@@ -333,36 +338,147 @@ function buildPdf(
 
   // ---------- Footers ----------
   const pages = pdf.getNumberOfPages();
+
   for (let page = 1; page <= pages; page++) {
     pdf.setPage(page);
     font("normal", 8, [120, 135, 145]);
-    pdf.text(`${COMPANY.name}  |  ${meta.reference}`, margin, pageH - 10);
-    pdf.text(`Page ${page} of ${pages}`, right, pageH - 10, { align: "right" });
+    pdf.text(`${companyName}  |  ${meta.reference}`, margin, pageH - 10);
+    pdf.text(`Page ${page} of ${pages}`, right, pageH - 10, {
+      align: "right",
+    });
   }
 
-  const safeName =
-    client.name.trim().replace(/[^a-zA-Z0-9-_]/g, "_") || "Client";
-  pdf.save(`Solar_Quotation_${safeName}_${meta.reference}.pdf`);
+  // Return the generated PDF instead of downloading it immediately.
+  return pdf.output("blob");
 }
 
-// =====================================================
-// COMPONENT
-// =====================================================
+// Convert the PDF Blob into base64 so it can be sent to the backend.
+function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+
+    reader.onloadend = () => {
+      if (typeof reader.result !== "string") {
+        reject(new Error("Could not read the generated PDF."));
+        return;
+      }
+
+      const base64 = reader.result.split(",")[1];
+
+      if (!base64) {
+        reject(new Error("Could not convert the PDF for saving."));
+        return;
+      }
+
+      resolve(base64);
+    };
+
+    reader.onerror = () => {
+      reject(new Error("Could not read the generated PDF."));
+    };
+
+    reader.readAsDataURL(blob);
+  });
+}
+
+function downloadPdf(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+
+  URL.revokeObjectURL(url);
+}
+
+// ---------- Component ----------
 
 interface QuotationProps {
   data: QuotationData;
-  // Reasons the quotation can't be generated yet. Empty means ready.
   blockers: string[];
+  company?: Company;
 }
 
-function Quotation({ data, blockers }: QuotationProps) {
-  // Created once so the reference and dates stay the same across downloads.
+function Quotation({ data, blockers, company }: QuotationProps) {
   const [meta] = useState(createQuoteMeta);
   const [includeFinancials, setIncludeFinancials] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [message, setMessage] = useState("");
 
   const { result } = data;
+
   const canGenerate =
-    blockers.length === 0 && result.panelCount > 0 && result.inverterCount > 0;
+    blockers.length === 0 &&
+    result.panelCount > 0 &&
+    result.inverterCount > 0 &&
+    !isSaving;
+
+  const handleGenerate = async () => {
+    setMessage("");
+    setIsSaving(true);
+
+    const safeName =
+      data.client.name.trim().replace(/[^a-zA-Z0-9-_]/g, "_") || "Client";
+
+    const filename = `Solar_Quotation_${safeName}_${meta.reference}.pdf`;
+
+    try {
+      const pdfBlob = buildPdf(data, meta, includeFinancials, company);
+
+      // Public calculator users can download, but cannot save to a company.
+      if (!company) {
+        downloadPdf(pdfBlob, filename);
+        setMessage(
+          "PDF downloaded. Log in to save quotations to a company account.",
+        );
+        return;
+      }
+
+      const pdfBase64 = await blobToBase64(pdfBlob);
+
+      const response = await fetch("http://localhost:5000/api/quotations", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          company_id: company.id,
+          quote_reference: meta.reference,
+          client_name: data.client.name,
+          client_email: data.client.email,
+          client_phone: data.client.phone,
+          pdf_filename: filename,
+          pdf_base64: pdfBase64,
+        }),
+      });
+
+      const responseData = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          responseData.message || "The quotation could not be saved.",
+        );
+      }
+
+      // Download only after the backend confirms that it saved the PDF.
+      downloadPdf(pdfBlob, filename);
+
+      setMessage("Quotation saved successfully and PDF downloaded.");
+    } catch (error) {
+      console.error("Quotation generation failed:", error);
+
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "Something went wrong while saving the quotation.",
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   return (
     <section className="calculator-section">
@@ -413,13 +529,15 @@ function Quotation({ data, blockers }: QuotationProps) {
         </ul>
       )}
 
-      <button
-        type="button"
-        disabled={!canGenerate}
-        onClick={() => buildPdf(data, meta, includeFinancials)}
-      >
-        Download PDF Quotation
+      <button type="button" disabled={!canGenerate} onClick={handleGenerate}>
+        {isSaving ? "Saving quotation..." : "Save & Download PDF Quotation"}
       </button>
+
+      {message && (
+        <p className="section-description" role="status">
+          {message}
+        </p>
+      )}
     </section>
   );
 }

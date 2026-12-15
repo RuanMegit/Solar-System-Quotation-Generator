@@ -1,6 +1,6 @@
 import "./Header.css";
 
-export type PageKey = "home" | "contact";
+export type PageKey = "home" | "contact" | "login" | "register" | "dashboard";
 
 interface HeaderProps {
   activePage: PageKey;
@@ -34,7 +34,6 @@ function Header({ activePage, onNavigate }: HeaderProps) {
               <a
                 href="#home"
                 className={`nav-link ${activePage === "home" ? "is-active" : ""}`}
-                aria-current={activePage === "home" ? "page" : undefined}
                 onClick={(e) => handleSelect(e, "home")}
               >
                 Home
@@ -45,10 +44,29 @@ function Header({ activePage, onNavigate }: HeaderProps) {
               <a
                 href="#contact"
                 className={`nav-link ${activePage === "contact" ? "is-active" : ""}`}
-                aria-current={activePage === "contact" ? "page" : undefined}
                 onClick={(e) => handleSelect(e, "contact")}
               >
                 Contact
+              </a>
+            </li>
+
+            <li>
+              <a
+                href="#login"
+                className={`nav-link ${activePage === "login" ? "is-active" : ""}`}
+                onClick={(e) => handleSelect(e, "login")}
+              >
+                Login
+              </a>
+            </li>
+
+            <li>
+              <a
+                href="#register"
+                className={`nav-link ${activePage === "register" ? "is-active" : ""}`}
+                onClick={(e) => handleSelect(e, "register")}
+              >
+                Register
               </a>
             </li>
           </ul>

@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import "./Calculate.css";
 import Quotation from "./Quotation";
+import type { Company } from "../login/Login";
 import { NumberField, ResultCard, SelectField, TextField } from "./Fields";
 import {
   ASSUMPTIONS,
@@ -85,7 +86,11 @@ const toOptions = <T extends string>(labels: Record<T, string>) =>
 const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
 const PHONE_PATTERN = /^[+()\d\s-]{9,}$/;
 
-function Calculate() {
+interface CalculateProps {
+  company?: Company;
+}
+
+function Calculate({ company }: CalculateProps) {
   const [form, setForm] = useState<FormState>(DEFAULTS);
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
@@ -673,7 +678,7 @@ function Calculate() {
       </section>
 
       {/* ---------- 9. QUOTATION ---------- */}
-      <Quotation data={quotationData} blockers={blockers} />
+      <Quotation data={quotationData} blockers={blockers} company={company} />
     </main>
   );
 }
