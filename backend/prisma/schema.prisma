@@ -1,0 +1,51 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// USER -> PDF
+
+model User {
+  id                 Int         @id @default(autoincrement())
+  email              String      @unique @db.VarChar(150)
+  passwordHash       String      @map("password_hash")
+  companyName        String      @map("company_name") @db.VarChar(150)
+  registrationNumber String      @map("registration_number") @db.VarChar(50)
+  contactName        String      @map("contact_name") @db.VarChar(150)
+  phone              String      @db.VarChar(30)
+  address            String
+  bankName           String      @map("bank_name") @db.VarChar(100)
+  accountHolder      String      @map("account_holder") @db.VarChar(150)
+  accountNumber      String      @map("account_number") @db.VarChar(50)
+  branchCode         String      @map("branch_code") @db.VarChar(20)
+  createdAt          DateTime    @default(now()) @map("created_at") @db.Timestamp(6)
+  updatedAt          DateTime    @updatedAt @map("updated_at") @db.Timestamp(6)
+  quotations         Quotation[]
+
+  @@map("companies")
+}
+
+model Quotation {
+  id             Int      @id @default(autoincrement())
+  companyId      Int      @map("company_id")
+  quoteReference String   @map("quote_reference") @db.VarChar(50)
+  clientName     String   @map("client_name") @db.VarChar(150)
+  clientEmail    String   @map("client_email") @db.VarChar(150)
+  clientPhone    String   @map("client_phone") @db.VarChar(30)
+  pdfFilename    String   @map("pdf_filename") @db.VarChar(255)
+  pdfData        Bytes    @map("pdf_data")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamp(6)
+
+  company User @relation(fields: [companyId], references: [id])
+
+  @@unique([companyId, quoteReference])
+  @@map("quotations")
+}
