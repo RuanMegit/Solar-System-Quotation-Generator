@@ -88,9 +88,10 @@ const PHONE_PATTERN = /^[+()\d\s-]{9,}$/;
 
 interface CalculateProps {
   company?: Company;
+  onQuotationSaved?: () => void;
 }
 
-function Calculate({ company }: CalculateProps) {
+function Calculate({ company, onQuotationSaved }: CalculateProps) {
   const [form, setForm] = useState<FormState>(DEFAULTS);
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
@@ -678,7 +679,12 @@ function Calculate({ company }: CalculateProps) {
       </section>
 
       {/* ---------- 9. QUOTATION ---------- */}
-      <Quotation data={quotationData} blockers={blockers} company={company} />
+      <Quotation
+        data={quotationData}
+        blockers={blockers}
+        company={company}
+        onSaved={onQuotationSaved}
+      />
     </main>
   );
 }

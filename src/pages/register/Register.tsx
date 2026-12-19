@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { api } from "../../api";
 import "./Register.css";
 
 interface RegisterForm {
@@ -51,25 +52,14 @@ function Register() {
     setIsSubmitting(true);
 
     try {
-      const response = await fetch("http://localhost:5000/api/companies", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(form),
-      });
+      await api("/auth/register", { method: "POST", body: form });
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        setMessage(data.message || "Registration failed.");
-        return;
-      }
-
-      setMessage("Company registered successfully!");
+      setMessage("Company registered successfully! You can now log in.");
       setForm(initialForm);
-    } catch {
-      setMessage("Could not connect to the backend. Please try again.");
+    } catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : "Registration failed.",
+      );
     } finally {
       setIsSubmitting(false);
     }

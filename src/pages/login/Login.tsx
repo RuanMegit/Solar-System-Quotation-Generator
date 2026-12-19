@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { api } from "../../api";
 import "./Login.css";
 
 export interface Company {
@@ -31,24 +32,14 @@ function Login({ onLogin }: LoginProps) {
     setIsSubmitting(true);
 
     try {
-      const response = await fetch("http://localhost:5000/api/login", {
+      const data = await api<{ company: Company }>("/auth/login", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ email, password }),
+        body: { email, password },
       });
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        setMessage(data.message || "Login failed.");
-        return;
-      }
-
       onLogin(data.company);
-    } catch {
-      setMessage("Could not connect to the backend. Please try again.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Login failed.");
     } finally {
       setIsSubmitting(false);
     }

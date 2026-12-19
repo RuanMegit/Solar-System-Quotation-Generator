@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Company } from "../login/Login";
 import Calculate from "../calculate/Calculate";
+import { api, apiBlob, ApiError } from "../../api";
 import "./Dashboard.css";
 
 interface DashboardProps {
@@ -25,6 +26,17 @@ function Dashboard({ company, onLogout }: DashboardProps) {
   const [isLoadingQuotations, setIsLoadingQuotations] = useState(true);
   const [quotationError, setQuotationError] = useState("");
   const [downloadingId, setDownloadingId] = useState<number | null>(null);
+  const [viewingId, setViewingId] = useState<number | null>(null);
+
+  // If the login cookie has expired, send the company back to the home page.
+  const handleApiError = (error: unknown, fallback: string) => {
+    if (error instanceof ApiError && error.status === 401) {
+      onLogout();
+      return;
+    }
+
+    setQuotationError(error instanceof Error ? error.message : fallback);
+  };
 
   // Retrieve this company's saved quotations.
   const loadQuotations = async () => {
@@ -32,25 +44,12 @@ function Dashboard({ company, onLogout }: DashboardProps) {
     setQuotationError("");
 
     try {
-      const response = await fetch(
-        `http://localhost:5000/api/quotations/${company.id}`,
-      );
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || "Could not retrieve quotations.");
-      }
+      const data = await api<SavedQuotation[]>("/quotations");
 
       setQuotations(data);
     } catch (error) {
       console.error("Loading quotations failed:", error);
-
-      setQuotationError(
-        error instanceof Error
-          ? error.message
-          : "Could not load saved quotations.",
-      );
+      handleApiError(error, "Could not load saved quotations.");
     } finally {
       setIsLoadingQuotations(false);
     }
@@ -66,16 +65,7 @@ function Dashboard({ company, onLogout }: DashboardProps) {
     setQuotationError("");
 
     try {
-      const response = await fetch(
-        `http://localhost:5000/api/quotations/${company.id}/${quotation.id}/pdf`,
-      );
-
-      if (!response.ok) {
-        const data = await response.json();
-        throw new Error(data.message || "Could not download quotation.");
-      }
-
-      const pdfBlob = await response.blob();
+      const pdfBlob = await apiBlob(`/quotations/${quotation.id}/download`);
       const downloadUrl = URL.createObjectURL(pdfBlob);
 
       const link = document.createElement("a");
@@ -89,14 +79,43 @@ function Dashboard({ company, onLogout }: DashboardProps) {
       URL.revokeObjectURL(downloadUrl);
     } catch (error) {
       console.error("Quotation download failed:", error);
-
-      setQuotationError(
-        error instanceof Error
-          ? error.message
-          : "Could not download quotation.",
-      );
+      handleApiError(error, "Could not download quotation.");
     } finally {
       setDownloadingId(null);
+    }
+  };
+
+  // Open a saved quotation PDF in a new browser tab.
+  const viewQuotation = async (quotation: SavedQuotation) => {
+    setViewingId(quotation.id);
+    setQuotationError("");
+
+    // Open the tab immediately (inside the click) so the popup blocker allows
+    // it, then point it at the PDF once it has loaded.
+    const tab = window.open("", "_blank");
+
+    if (!tab) {
+      setQuotationError(
+        "Your browser blocked the new tab. Allow pop-ups for this site and try again.",
+      );
+      setViewingId(null);
+      return;
+    }
+
+    try {
+      const pdfBlob = await apiBlob(`/quotations/${quotation.id}/view`);
+      const viewUrl = URL.createObjectURL(pdfBlob);
+
+      tab.location.href = viewUrl;
+
+      // Give the tab time to load the PDF before freeing it.
+      setTimeout(() => URL.revokeObjectURL(viewUrl), 60_000);
+    } catch (error) {
+      tab.close();
+      console.error("Quotation view failed:", error);
+      handleApiError(error, "Could not open quotation.");
+    } finally {
+      setViewingId(null);
     }
   };
 
@@ -248,7 +267,10 @@ function Dashboard({ company, onLogout }: DashboardProps) {
             </button>
           </div>
 
-          <Calculate company={company} />
+          <Calculate
+            company={company}
+            onQuotationSaved={() => void loadQuotations()}
+          />
         </section>
       )}
 
@@ -306,28 +328,49 @@ function Dashboard({ company, onLogout }: DashboardProps) {
                   <p>File: {quotation.pdf_filename}</p>
                 </div>
 
-                <button
-                  type="button"
-                  disabled={downloadingId === quotation.id}
-                  onClick={() => void downloadQuotation(quotation)}
-                  style={{
-                    padding: "10px 18px",
-                    border: "none",
-                    borderRadius: "8px",
-                    backgroundColor: "#0e8fa0",
-                    color: "#ffffff",
-                    cursor:
-                      downloadingId === quotation.id
-                        ? "not-allowed"
-                        : "pointer",
-                    fontWeight: 600,
-                    opacity: downloadingId === quotation.id ? 0.6 : 1,
-                  }}
-                >
-                  {downloadingId === quotation.id
-                    ? "Downloading..."
-                    : "Download PDF"}
-                </button>
+                <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+                  <button
+                    type="button"
+                    disabled={viewingId === quotation.id}
+                    onClick={() => void viewQuotation(quotation)}
+                    style={{
+                      padding: "10px 18px",
+                      border: "1px solid #e1ebf2",
+                      borderRadius: "8px",
+                      backgroundColor: "#ffffff",
+                      color: "#153243",
+                      cursor:
+                        viewingId === quotation.id ? "not-allowed" : "pointer",
+                      fontWeight: 600,
+                      opacity: viewingId === quotation.id ? 0.6 : 1,
+                    }}
+                  >
+                    {viewingId === quotation.id ? "Opening..." : "View PDF"}
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={downloadingId === quotation.id}
+                    onClick={() => void downloadQuotation(quotation)}
+                    style={{
+                      padding: "10px 18px",
+                      border: "none",
+                      borderRadius: "8px",
+                      backgroundColor: "#0e8fa0",
+                      color: "#ffffff",
+                      cursor:
+                        downloadingId === quotation.id
+                          ? "not-allowed"
+                          : "pointer",
+                      fontWeight: 600,
+                      opacity: downloadingId === quotation.id ? 0.6 : 1,
+                    }}
+                  >
+                    {downloadingId === quotation.id
+                      ? "Downloading..."
+                      : "Download PDF"}
+                  </button>
+                </div>
               </div>
             ))}
           </div>

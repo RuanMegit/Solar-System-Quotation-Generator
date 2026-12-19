@@ -1,5 +1,6 @@
 import { useState } from "react";
 import jsPDF from "jspdf";
+import { api, ApiError } from "../../api";
 import type { Company } from "../login/Login";
 import {
   ASSUMPTIONS,
@@ -40,7 +41,8 @@ const createQuoteMeta = (): QuoteMeta => {
   const now = new Date();
   const pad = (n: number) => String(n).padStart(2, "0");
   const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
-  const time = `${pad(now.getHours())}${pad(now.getMinutes())}`;
+  // Seconds included: the backend rejects duplicate references per company.
+  const time = `${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
   const valid = new Date(now);
   valid.setDate(valid.getDate() + VALID_DAYS);
 
@@ -400,10 +402,11 @@ interface QuotationProps {
   data: QuotationData;
   blockers: string[];
   company?: Company;
+  onSaved?: () => void;
 }
 
-function Quotation({ data, blockers, company }: QuotationProps) {
-  const [meta] = useState(createQuoteMeta);
+function Quotation({ data, blockers, company, onSaved }: QuotationProps) {
+  const [meta, setMeta] = useState(createQuoteMeta);
   const [includeFinancials, setIncludeFinancials] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [message, setMessage] = useState("");
@@ -439,42 +442,40 @@ function Quotation({ data, blockers, company }: QuotationProps) {
 
       const pdfBase64 = await blobToBase64(pdfBlob);
 
-      const response = await fetch("http://localhost:5000/api/quotations", {
+      // The company is identified by the login cookie on the server, so we
+      // deliberately do NOT send a company_id.
+      await api("/quotations", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          company_id: company.id,
+        body: {
           quote_reference: meta.reference,
           client_name: data.client.name,
           client_email: data.client.email,
           client_phone: data.client.phone,
           pdf_filename: filename,
           pdf_base64: pdfBase64,
-        }),
+        },
       });
-
-      const responseData = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          responseData.message || "The quotation could not be saved.",
-        );
-      }
 
       // Download only after the backend confirms that it saved the PDF.
       downloadPdf(pdfBlob, filename);
 
       setMessage("Quotation saved successfully and PDF downloaded.");
+
+      // Next quotation gets a fresh reference; tell the dashboard to refresh.
+      setMeta(createQuoteMeta());
+      onSaved?.();
     } catch (error) {
       console.error("Quotation generation failed:", error);
 
-      setMessage(
-        error instanceof Error
-          ? error.message
-          : "Something went wrong while saving the quotation.",
-      );
+      if (error instanceof ApiError && error.status === 401) {
+        setMessage("Your session has expired. Please log in again.");
+      } else {
+        setMessage(
+          error instanceof Error
+            ? error.message
+            : "Something went wrong while saving the quotation.",
+        );
+      }
     } finally {
       setIsSaving(false);
     }

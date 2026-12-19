@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { api } from "./api";
 import Header from "./components/header/Header";
 import type { PageKey } from "./components/header/Header";
 import Contact from "./pages/contact/Contact";
@@ -12,6 +13,21 @@ import "./App.css";
 function App() {
   const [activePage, setActivePage] = useState<PageKey>("home");
   const [company, setCompany] = useState<Company | null>(null);
+  const [isCheckingSession, setIsCheckingSession] = useState(true);
+
+  // On page load, ask the backend whether the login cookie is still valid so a
+  // refresh doesn't log the company out.
+  useEffect(() => {
+    api<{ company: Company }>("/auth/me")
+      .then((data) => {
+        setCompany(data.company);
+        setActivePage("dashboard");
+      })
+      .catch(() => {
+        // Not logged in - stay on the home page.
+      })
+      .finally(() => setIsCheckingSession(false));
+  }, []);
 
   const handleNavigate = (page: PageKey) => {
     setActivePage(page);
@@ -22,14 +38,35 @@ function App() {
     setActivePage("dashboard");
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try {
+      // Tells the backend to clear the httpOnly cookie.
+      await api("/auth/logout", { method: "POST" });
+    } catch {
+      // Even if this fails, drop the local session.
+    }
+
     setCompany(null);
     setActivePage("home");
   };
 
+  if (isCheckingSession) {
+    return (
+      <div className="app-container">
+        <main className="app-main">
+          <p>Loading...</p>
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className="app-container">
-      <Header activePage={activePage} onNavigate={handleNavigate} />
+      <Header
+        activePage={activePage}
+        onNavigate={handleNavigate}
+        isLoggedIn={company !== null}
+      />
 
       <main className="app-main">
         {activePage === "home" && (
@@ -113,7 +150,7 @@ function App() {
         {activePage === "login" && <Login onLogin={handleLogin} />}
 
         {activePage === "dashboard" && company && (
-          <Dashboard company={company} onLogout={handleLogout} />
+          <Dashboard company={company} onLogout={() => void handleLogout()} />
         )}
       </main>
 

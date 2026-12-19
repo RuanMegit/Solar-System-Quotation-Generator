@@ -5,9 +5,10 @@ export type PageKey = "home" | "contact" | "login" | "register" | "dashboard";
 interface HeaderProps {
   activePage: PageKey;
   onNavigate: (page: PageKey) => void;
+  isLoggedIn?: boolean;
 }
 
-function Header({ activePage, onNavigate }: HeaderProps) {
+function Header({ activePage, onNavigate, isLoggedIn = false }: HeaderProps) {
   const handleSelect = (
     event: React.MouseEvent<HTMLAnchorElement>,
     page: PageKey,
@@ -50,25 +51,39 @@ function Header({ activePage, onNavigate }: HeaderProps) {
               </a>
             </li>
 
-            <li>
-              <a
-                href="#login"
-                className={`nav-link ${activePage === "login" ? "is-active" : ""}`}
-                onClick={(e) => handleSelect(e, "login")}
-              >
-                Login
-              </a>
-            </li>
+            {isLoggedIn ? (
+              <li>
+                <a
+                  href="#dashboard"
+                  className={`nav-link ${activePage === "dashboard" ? "is-active" : ""}`}
+                  onClick={(e) => handleSelect(e, "dashboard")}
+                >
+                  Dashboard
+                </a>
+              </li>
+            ) : (
+              <>
+                <li>
+                  <a
+                    href="#login"
+                    className={`nav-link ${activePage === "login" ? "is-active" : ""}`}
+                    onClick={(e) => handleSelect(e, "login")}
+                  >
+                    Login
+                  </a>
+                </li>
 
-            <li>
-              <a
-                href="#register"
-                className={`nav-link ${activePage === "register" ? "is-active" : ""}`}
-                onClick={(e) => handleSelect(e, "register")}
-              >
-                Register
-              </a>
-            </li>
+                <li>
+                  <a
+                    href="#register"
+                    className={`nav-link ${activePage === "register" ? "is-active" : ""}`}
+                    onClick={(e) => handleSelect(e, "register")}
+                  >
+                    Register
+                  </a>
+                </li>
+              </>
+            )}
           </ul>
         </nav>
       </div>
